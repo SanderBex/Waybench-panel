@@ -103,6 +103,14 @@ class Bar : public sigc::trackable {
   void configureGlobalOffset(int width, int height);
   void onOutputGeometryChanged();
 
+  // Desktop sliding state
+  bool dragging_ = false;
+  double drag_start_y_ = 0;
+  int desktop_offset_ = 0;
+  bool onBarButtonPress(GdkEventButton* event);
+  bool onBarButtonRelease(GdkEventButton* event);
+  bool onBarMotion(GdkEventMotion* event);
+
   /* Copy initial set of modes to allow customization */
   bar_mode_map configured_modes = PRESET_MODES;
   std::string last_mode_{MODE_DEFAULT};

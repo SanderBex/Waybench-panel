@@ -305,6 +305,13 @@ waybar::Bar::Bar(struct waybar_output* w_output, const Json::Value& w_config)
     }
   }
 
+  // Add drag detection for desktop sliding
+  window.add_events(Gdk::BUTTON_PRESS_MASK | Gdk::BUTTON_RELEASE_MASK | Gdk::POINTER_MOTION_MASK);
+  
+  window.signal_button_press_event().connect(sigc::mem_fun(*this, &Bar::onBarButtonPress));
+  window.signal_button_release_event().connect(sigc::mem_fun(*this, &Bar::onBarButtonRelease));
+  window.signal_motion_notify_event().connect(sigc::mem_fun(*this, &Bar::onBarMotion));
+
   setupWidgets();
   window.show_all();
 
@@ -681,4 +688,39 @@ void waybar::Bar::configureGlobalOffset(int width, int height) {
 
 void waybar::Bar::onOutputGeometryChanged() {
   configureGlobalOffset(window.get_width(), window.get_height());
+}
+
+
+//bar dragging
+bool waybar::Bar::onBarButtonPress(GdkEventButton* event) {
+  if (event->button == 1) {  // Left mouse button
+    dragging_ = true;
+    drag_start_y_ = event->y_root;
+    spdlog::info("Started drag at Y: {}", event->y_root);
+    return true;  // Event handled
+  }
+  return false;
+}
+
+bool waybar::Bar::onBarButtonRelease(GdkEventButton* event) {
+  if (event->button == 1 && dragging_) {
+    dragging_ = false;
+    spdlog::info("Ended drag. Total offset: {} pixels", desktop_offset_);
+    return true;
+  }
+  return false;
+}
+
+bool waybar::Bar::onBarMotion(GdkEventMotion* event) {
+  if (dragging_) {
+    double delta_y = event->y_root - drag_start_y_;
+    desktop_offset_ = static_cast<int>(delta_y);
+    
+    spdlog::info("Dragging: offset = {} pixels", desktop_offset_);
+    
+    // TODO: Send this offset to labwc via socket
+    
+    return true;
+  }
+  return false;
 }

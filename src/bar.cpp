@@ -702,6 +702,7 @@ bool waybar::Bar::onBarButtonPress(GdkEventButton* event) {
   return false;
 }
 
+//bar dragging
 bool waybar::Bar::onBarButtonRelease(GdkEventButton* event) {
   if (event->button == 1 && dragging_) {
     dragging_ = false;
@@ -711,15 +712,40 @@ bool waybar::Bar::onBarButtonRelease(GdkEventButton* event) {
   return false;
 }
 
+//bar dragging
 bool waybar::Bar::onBarMotion(GdkEventMotion* event) {
   if (dragging_) {
     double delta_y = event->y_root - drag_start_y_;
     desktop_offset_ = static_cast<int>(delta_y);
     
-    spdlog::info("Dragging: offset = {} pixels", desktop_offset_);
+    // Send to labwc via socket
+    int sock = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (sock < 0) {
+      spdlog::error("Failed to create socket: {}", strerror(errno));
+      return true;
+    }
     
-    // TODO: Send this offset to labwc via socket
+    struct sockaddr_un addr = {0};
+    addr.sun_family = AF_UNIX;
+    strcpy(addr.sun_path, "/tmp/waybench.sock");
     
+    if (connect(sock, (struct sockaddr*)&addr, sizeof(addr)) != 0) {
+      spdlog::error("Failed to connect to socket: {}", strerror(errno));
+      close(sock);
+      return true;
+    }
+    
+    char msg[256];
+    snprintf(msg, sizeof(msg), "OFFSET:%d", desktop_offset_);
+    ssize_t sent = send(sock, msg, strlen(msg), 0);
+    
+    if (sent < 0) {
+      spdlog::error("Failed to send message: {}", strerror(errno));
+    } else {
+      spdlog::info("Successfully sent {} bytes: '{}'", sent, msg);
+    }
+    
+    close(sock);
     return true;
   }
   return false;

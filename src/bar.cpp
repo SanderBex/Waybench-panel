@@ -11,6 +11,13 @@
 #include "util/enum.hpp"
 #include "util/kill_signal.hpp"
 
+//dragging
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#include <errno.h>
+#include <cstring>
+
 #ifdef HAVE_SWAY
 #include "modules/sway/bar.hpp"
 #endif
